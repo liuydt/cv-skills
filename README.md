@@ -10,6 +10,8 @@ All four target the **UK, Australian, and US** job markets, adapt terminology/sp
 
 - [The four skills](#the-four-skills)
 - [How the skills fit together](#how-the-skills-fit-together)
+- [Quick start](#quick-start)
+- [Example requests](#example-requests)
 - [Repository structure](#repository-structure)
 - [How a skill works](#how-a-skill-works)
 - [Skill reference](#skill-reference)
@@ -46,6 +48,45 @@ The skills are designed to hand off to one another, reusing anything already gat
 ```
 
 `job-search` finds a role and its job description, `cv-polish` tailors the CV to it, `cover-letter` drafts the application, and `mock-interview` prepares the candidate for it — the JD and CV carry forward at each step. Each skill can also be used standalone.
+
+There is no separate `cv-match` skill in the current codebase. Vacancy matching
+and evidence-based ranking belong to `job-search`; detailed CV tailoring belongs
+to `cv-polish`.
+
+---
+
+## Quick start
+
+The four folders are instruction-first agent skills; the search, writing and
+interview workflows do not require a project build step. Open this repository in
+a skill-capable Claude/Codex environment and make the skill directories available
+to the agent, then ask for the workflow you need in natural language.
+
+Only the local HTML-to-PDF helper needs a Python environment. A reproducible
+setup is:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "playwright>=1.50"
+python -m playwright install chromium
+```
+
+Poppler is optional but recommended for automatic PDF metadata and
+text-extraction checks (`pdfinfo` and `pdftotext`). Install `openpyxl` only when
+you need a standalone Excel export and the host environment does not already
+provide spreadsheet support.
+
+---
+
+## Example requests
+
+| Skill | Example request |
+|-------|-----------------|
+| `job-search` | “Use my CV to find current product-manager roles in London, verify the strongest matches, and export the shortlist to Excel.” |
+| `cv-polish` | “Tailor this CV to the attached advert for the UK market and produce the Editorial HTML and A4 PDF.” |
+| `cover-letter` | “Write a 300-word US cover letter using this resume and job description without inventing any motivation or experience.” |
+| `mock-interview` | “Run a realistic hiring-manager interview for this role, one question at a time, then give me a scored report.” |
 
 ---
 
@@ -119,8 +160,8 @@ Creates a new CV or improves an existing one, finishing with verified HTML + PDF
 
 - **Two paths.** *Path A* builds from scratch over ~6 short rounds (basics, personal details, education, experience, skills, confirmation). *Path B* polishes an uploaded CV (PDF/DOCX/text/Markdown) with a chosen optimisation focus — including tailoring to a specific advert handed over from `job-search`.
 - **Deep-dive ("Grill") mechanism.** During the experience round, Claude/Codex surfaces stronger material with up to 2–3 targeted follow-ups per role when a description is too thin, weakly matched to the target advert, or under-sold — always confirming new facts before writing them in.
-- **Six templates** (see `references/design-system.md`): `01 Editorial`, `02 Minimal`, `03 Sidebar Navy`, `04 Sidebar Charcoal`, `05 Dark Header`, `06 Elegant` — each with a defined type scale, spacing, colour system, and print rules. A custom accent colour can be swapped in via the `--accent` / `--accent-light` CSS variables.
-- **Interactive HTML output.** Every template ships an export bar with **Export PDF** (native `window.print()` for real, selectable text), **Edit mode** (in-browser editing), and **Save edited HTML** (persists edits for re-conversion). html2pdf.js is deliberately banned because it rasterises text.
+- **Six template styles** (see `references/design-system.md`): `01 Editorial`, `02 Minimal`, `03 Sidebar Navy`, `04 Sidebar Charcoal`, `05 Dark Header`, `06 Elegant` — each with a defined type scale, spacing, colour system, and print rules. The repository includes a complete Editorial reference implementation in `templates/cv-template.html`; the other five are generated from the design-system specification. A custom accent colour can be swapped in via the `--accent` / `--accent-light` CSS variables.
+- **Interactive HTML output.** Every generated template must include **Export PDF** (native `window.print()` for real, selectable text), **Edit mode** (in-browser editing), and **Save edited HTML** (persists edits for re-conversion). html2pdf.js is deliberately banned because it rasterises text.
 - **Strict output QA** before delivery: confirm page size/count, inspect every page for clipping and stranded headings, extract and compare text, and check reading order (critical for sidebar layouts). Output is never called "ATS-safe" unless text extraction and reading order both pass.
 - **Hard rules:** no photos; 1–2 pages for standard commercial CVs (body text never below 11px); market-correct paper size (A4 vs US Letter); factual fields copied verbatim.
 
@@ -158,7 +199,7 @@ python cv-polish/scripts/generate_pdf.py "Jane Doe-Resume.html" "Jane Doe-Resume
 
 **Arguments:** `html_path` (required), `pdf_output_path` (optional; defaults to the HTML path with a `.pdf` suffix), and `--page-size {A4,Letter}` (default `A4`).
 
-Internally it launches headless Chromium with Playwright, waits for fonts and network idle, emulates print media, and renders a **tagged** PDF with zero margins and backgrounds enabled. Where Poppler is available it then verifies the result: `pdfinfo` reports the page count and page size, and `pdftotext` confirms the PDF contains extractable text (raising an error if it doesn't, warning if the check can't run).
+Internally it launches headless Chromium with Playwright, waits for fonts and network idle, emulates print media, and renders a **tagged** PDF with a document outline, zero margins, and backgrounds enabled. Where Poppler is available it then verifies the result: `pdfinfo` reports the page count and page size, and `pdftotext` confirms the PDF contains extractable text (raising an error if it doesn't, warning if the check can't run).
 
 ---
 
@@ -175,15 +216,15 @@ Internally it launches headless Chromium with Playwright, waits for fonts and ne
 
 ## Requirements
 
-- A Claude environment that loads skills (e.g. Codex or Claude Code) with file access to this folder.
+- A skill-capable Claude/Codex environment with file access to this folder.
 - **For the PDF pipeline:** Python 3.10+ (type hints use 3.10+ syntax), [Playwright **≥ 1.50**](https://playwright.dev/python/) with Chromium installed — the version floor matters because `generate_pdf.py` uses the `tagged` / `outline` options of `page.pdf()`, which older Playwright releases reject — and optionally [Poppler](https://poppler.freedesktop.org/) (`pdfinfo`, `pdftotext`) for the automatic page-size and text-extraction checks.
 - **For Excel export in `job-search`:** the environment's spreadsheet capability, or `openpyxl`.
 
 ```bash
-pip install "playwright>=1.50"
-playwright install chromium
+python -m pip install "playwright>=1.50"
+python -m playwright install chromium
 # optional, for job-search Excel export
-pip install openpyxl
+python -m pip install openpyxl
 ```
 
 > Skills install and enable any dependency only with the user's permission.
