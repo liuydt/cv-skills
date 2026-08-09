@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{NAME}} — {{TARGET_TITLE}}</title>
+<style>
+  :root {
+    --ink: #1a1f2e;
+    --ink-light: #4a5568;
+    --ink-muted: #718096;
+    --accent: #2d6b5f;
+    --accent-light: #e8f4f0;
+    --accent-warm: #d4a853;
+    --cream: #faf9f7;
+    --card: #ffffff;
+    --border: #e2e0dc;
+    --border-light: #f0eee9;
+    --shadow: rgba(26, 31, 46, 0.06);
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--sans);
+    background: #f0efec;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== EXPORT BAR ========== */
+  .export-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(26, 31, 46, 0.95);
+    backdrop-filter: blur(12px);
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .export-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 28px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .export-btn:hover {
+    background: #245a50;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(45, 107, 95, 0.3);
+  }
+
+  .export-btn:active { transform: translateY(0); }
+  .export-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+  .edit-btn {
+    background: transparent;
+    color: rgba(255,255,255,0.85);
+    border: 1.5px solid rgba(255,255,255,0.3);
+    padding: 9px 22px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .edit-btn:hover { border-color: rgba(255,255,255,0.6); color: #fff; }
+
+  .export-hint { color: rgba(255,255,255,0.5); font-size: 13px; }
+
+  /* ========== PAGE ========== */
+  .cv {
+    max-width: 800px;
+    margin: 88px auto 40px;
+    background: var(--cream);
+    padding: 36px 44px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+    position: relative;
+  }
+
+  .cv::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-warm), var(--accent));
+  }
+
+  .cv.editing { overflow: visible; outline: 2px dashed var(--accent-warm); outline-offset: 6px; }
+
+  /* ========== HEADER ========== */
+  .header {
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+  }
+
+  .name {
+    font-family: var(--serif);
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .role-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  .contact {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 13px;
+    color: var(--ink-light);
+  }
+  .contact span { display: inline-flex; align-items: center; gap: 5px; }
+  .contact a { color: var(--ink-light); text-decoration: none; }
+
+  /* ========== SECTION ========== */
+  .section { margin-bottom: 22px; }
+
+  .section-title {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::before {
+    content: '';
+    width: 20px;
+    height: 2px;
+    background: var(--accent-warm);
+    flex-shrink: 0;
+  }
+
+  /* ========== SUMMARY ========== */
+  .summary {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+  .summary strong { color: var(--ink); font-weight: 600; }
+
+  /* ========== WORK EXPERIENCE ========== */
+  .job { margin-bottom: 16px; }
+  .job:last-child { margin-bottom: 0; }
+
+  .job-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 5px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .job-title { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--ink); }
+  .job-company { font-weight: 300; color: var(--ink-muted); font-size: 13.5px; }
+  .job-date {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 400;
+    font-style: italic;
+    font-family: var(--serif);
+  }
+
+  .job-bullets { list-style: none; padding: 0; }
+  .job-bullets li {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-light);
+    font-weight: 300;
+    padding-left: 14px;
+    position: relative;
+    margin-bottom: 1px;
+  }
+  .job-bullets li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  .job-bullets li strong { font-weight: 600; color: var(--ink); }
+
+  /* ========== EDUCATION ========== */
+  .edu-item { margin-bottom: 10px; }
+  .edu-item:last-child { margin-bottom: 0; }
+  .edu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .edu-degree { font-family: var(--serif); font-size: 14px; font-weight: 600; color: var(--ink); }
+  .edu-school { font-weight: 300; color: var(--ink-muted); font-size: 13px; }
+  .edu-date { font-size: 12px; color: var(--accent); font-style: italic; font-family: var(--serif); }
+  .edu-detail { font-size: 12.5px; color: var(--ink-light); font-weight: 300; margin-top: 2px; }
+
+  /* ========== SKILLS ========== */
+  .skills-grid { display: flex; flex-direction: column; gap: 8px; }
+  .skill-row { display: flex; gap: 10px; align-items: baseline; }
+  .skill-cat {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    min-width: 130px;
+    flex-shrink: 0;
+  }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 3px 10px;
+    border-radius: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ========== PRINT ========== */
+  @page { size: A4; margin: 0; }
+
+  @media print {
+    html, body {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      background: var(--cream) !important;
+    }
+    .export-bar { display: none !important; }
+    .edit-btn { display: none !important; }
+    .cv {
+      margin: 0;
+      box-shadow: none;
+      max-width: 100%;
+      background: var(--cream);
+    }
+    .cv.editing { outline: none; }
+
+    .edu-item, .skills-grid, .job-header { page-break-inside: avoid; break-inside: avoid; }
+    .section-title, .job-header { page-break-after: avoid; break-after: avoid; }
+    .job-bullets li, .summary { page-break-inside: avoid; break-inside: avoid; }
+
+    /* Two-page compression: uncomment/tune if content overruns two pages.
+       Body text must not drop below 11px.
+    .cv { padding: 28px 40px; }
+    .name { font-size: 32px; }
+    .section { margin-bottom: 18px; }
+    .job { margin-bottom: 13px; }
+    */
+  }
+</style>
+</head>
+<body>
+
+<div class="export-bar">
+  <button class="export-btn" onclick="exportPDF()">
+    <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+    Export PDF
+  </button>
+  <button class="edit-btn" onclick="toggleEdit()"><span id="editBtnText">Edit mode</span></button>
+  <button class="edit-btn" onclick="saveEditedHTML()">Save edited HTML</button>
+  <span class="export-hint">In the print dialog: Save as PDF → {{PAPER_LABEL}} → Margins "None" → tick "Background graphics"</span>
+</div>
+
+<!--
+  TEMPLATE NOTES
+  - This is the Editorial style. Replace every {{PLACEHOLDER}} below with the
+    user's confirmed, HTML-escaped details; remove unused elements.
+  - Use A4/British or Australian conventions for UK/Australia and Letter/US
+    conventions for the United States.
+  - No photo on any template.
+  - For other styles (Minimal, Sidebar Navy, Sidebar Charcoal, Dark Header,
+    Elegant) adapt colours/layout per references/design-system.md, keeping the
+    export bar, edit mode and print rules above.
+  - Save as [Name]-CV.html (UK/Australia) or [Name]-Resume.html (US), then run
+    scripts/generate_pdf.py with the correct page-size option.
+-->
+
+<div class="cv">
+
+  <header class="header">
+    <div class="name">{{FULL_NAME}}</div>
+    <div class="role-title">{{TARGET_TITLE}}</div>
+    <div class="contact">
+      <span>{{LOCATION}}</span>
+      <span><a href="mailto:{{EMAIL}}">{{EMAIL}}</a></span>
+      <span>{{PHONE}}</span>
+      <span><a href="{{PROFILE_URL}}">{{PROFILE_LABEL}}</a></span>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="section-title">Profile</div>
+    <p class="summary">
+      {{PROFILE_SUMMARY}}
+    </p>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Experience</div>
+
+    <div class="job">
+      <div class="job-header">
+        <div><span class="job-title">{{JOB_TITLE_1}}</span> <span class="job-company">— {{EMPLOYER_1}}</span></div>
+        <div class="job-date">{{JOB_DATES_1}}</div>
+      </div>
+      <ul class="job-bullets">
+        <li>{{JOB_ACHIEVEMENT_1A}}</li>
+        <li>{{JOB_ACHIEVEMENT_1B}}</li>
+      </ul>
+    </div>
+
+    <div class="job">
+      <div class="job-header">
+        <div><span class="job-title">{{JOB_TITLE_2}}</span> <span class="job-company">— {{EMPLOYER_2}}</span></div>
+        <div class="job-date">{{JOB_DATES_2}}</div>
+      </div>
+      <ul class="job-bullets">
+        <li>{{JOB_ACHIEVEMENT_2A}}</li>
+        <li>{{JOB_ACHIEVEMENT_2B}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Education</div>
+    <div class="edu-item">
+      <div class="edu-header">
+        <div><span class="edu-degree">{{QUALIFICATION_1}}</span> <span class="edu-school">— {{INSTITUTION_1}}</span></div>
+        <div class="edu-date">{{EDUCATION_DATES_1}}</div>
+      </div>
+      <div class="edu-detail">{{EDUCATION_DETAIL_1}}</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-title">Skills & Certifications</div>
+    <div class="skills-grid">
+      <div class="skill-row">
+        <div class="skill-cat">Qualifications</div>
+        <div class="skill-tags"><span class="tag">{{QUALIFICATION_TAG_1}}</span><span class="tag">{{QUALIFICATION_TAG_2}}</span></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-cat">Technical</div>
+        <div class="skill-tags"><span class="tag">{{TECHNICAL_SKILL_1}}</span><span class="tag">{{TECHNICAL_SKILL_2}}</span><span class="tag">{{TECHNICAL_SKILL_3}}</span></div>
+      </div>
+      <div class="skill-row">
+        <div class="skill-cat">Domain</div>
+        <div class="skill-tags"><span class="tag">{{DOMAIN_SKILL_1}}</span><span class="tag">{{DOMAIN_SKILL_2}}</span><span class="tag">{{DOMAIN_SKILL_3}}</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  function toggleEdit() {
+    var cv = document.querySelector('.cv');
+    var btnText = document.getElementById('editBtnText');
+    var isEditing = cv.contentEditable === 'true';
+    if (isEditing) {
+      cv.contentEditable = 'false';
+      cv.classList.remove('editing');
+      btnText.textContent = 'Edit mode';
+    } else {
+      cv.contentEditable = 'true';
+      cv.classList.add('editing');
+      btnText.textContent = 'Exit editing';
+    }
+  }
+  function exportPDF() {
+    var cv = document.querySelector('.cv');
+    if (cv.contentEditable === 'true') {
+      cv.contentEditable = 'false';
+      cv.classList.remove('editing');
+      document.getElementById('editBtnText').textContent = 'Edit mode';
+    }
+    window.print();
+  }
+  function saveEditedHTML() {
+    var cv = document.querySelector('.cv');
+    cv.contentEditable = 'false';
+    cv.classList.remove('editing');
+    document.getElementById('editBtnText').textContent = 'Edit mode';
+    var source = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    var blob = new Blob([source], { type: 'text/html;charset=utf-8' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = document.title.replace(/[^a-z0-9_-]+/gi, '-') + '.html';
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+</script>
+
+</body>
+</html>
